@@ -8,7 +8,7 @@ import {
   saveDraftSectionHandler,
   saveItemHandler,
   deleteDraftHandler,
-  finalizeDraftHandler,
+  exportDraftExcelHandler,
 } from "./draft.controller";
 
 const router = Router();
@@ -22,6 +22,7 @@ router.post("/", createDraftHandler);
 router.patch("/:id/:section", saveDraftSectionHandler);
 router.patch("/:id/:section/item", saveItemHandler);
 router.delete("/:id", deleteDraftHandler);
-router.post("/:id/finalize", finalizeDraftHandler);
+
+router.get("/:id/export", exportDraftExcelHandler);
 
 export default router;

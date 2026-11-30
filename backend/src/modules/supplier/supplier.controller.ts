@@ -4,9 +4,10 @@ import {
   getSuppliers,
   getSupplierById,
   createSupplier,
+  updateSupplier,
   deleteSupplier,
 } from "./supplier.service";
-import { createSupplierSchema } from "./supplier.schema";
+import { createSupplierSchema, updateSupplierSchema } from "./supplier.schema";
 
 export async function listSuppliers(
   req: Request,
@@ -77,6 +78,49 @@ export async function storeSupplier(
       data: supplier,
     });
   } catch (error) {
+    next(error);
+  }
+}
+
+export async function editSupplier(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const id = req.params.id;
+
+    if (typeof id !== "string") {
+      return res.status(400).json({
+        message: "ID supplier tidak valid.",
+      });
+    }
+
+    const validation = updateSupplierSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        message: "Data supplier tidak valid.",
+        errors: validation.error.flatten(),
+      });
+    }
+
+    const supplier = await updateSupplier(id, validation.data);
+
+    return res.json({
+      message: "Data supplier berhasil diperbarui.",
+      data: supplier,
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      return res.status(404).json({
+        message: "Data supplier tidak ditemukan.",
+      });
+    }
+
     next(error);
   }
 }

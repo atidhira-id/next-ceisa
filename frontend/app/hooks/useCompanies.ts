@@ -10,6 +10,7 @@ export function useCompanies() {
   const [companies, setCompanies] = useState<CompanyType[]>(
     () => companiesCache ?? [],
   );
+  const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(() => companiesCache === null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,23 +44,61 @@ export function useCompanies() {
     const controller = new AbortController();
 
     async function loadData() {
-      await fetchData(controller.signal);
+      try {
+        const response = await getCompanies(controller.signal);
+
+        if (controller.signal.aborted) return;
+
+        companiesCache = response.data;
+        setCompanies(response.data);
+        setError(null);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Gagal mengambil data Company.",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
     }
 
     loadData();
 
     return () => controller.abort();
-  }, [fetchData]);
+  }, []);
 
   const companyOptions: OptionType[] = companies.map((item) => ({
     value: item.id,
     label: item.name,
   }));
 
+  const filteredCompanies = companies.filter((company) => {
+    const keyword = search.toLowerCase().trim();
+
+    return (
+      company.name.toLowerCase().includes(keyword) ||
+      company.identityNumber.toLowerCase().includes(keyword)
+    );
+  });
+
   const refetch = useCallback(async () => {
     setIsLoading(true);
     await fetchData();
   }, [fetchData]);
 
-  return { companies, companyOptions, isLoading, error, refetch };
+  return {
+    companies,
+    filteredCompanies,
+    companyOptions,
+    search,
+    setSearch,
+    isLoading,
+    error,
+    refetch,
+  };
 }

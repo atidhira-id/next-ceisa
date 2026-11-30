@@ -5,10 +5,29 @@ import {
   createDraft,
   saveDraftSection,
   deleteDraft,
-  finalizeDraft,
   saveItem,
 } from "./draft.service";
 import { AppError } from "../../utils/appError";
+import { exportDraftExcel } from "./draft.export.service";
+import {
+  createDraftSchema,
+  draftSectionSchema,
+  draftSectionDataSchemas,
+  updateDraftSectionSchema,
+} from "./schemas/draft.schema";
+import { draftItemSectionSchema, itemSchemas } from "./schemas/item.schema";
+
+const sectionMessages = {
+  header: "Data Header tidak valid.",
+  entities: "Data Entitas tidak valid.",
+  documents: "Data Dokumen tidak valid.",
+  packages: "Data Kemasan tidak valid.",
+  containers: "Data Kontainer tidak valid.",
+  transport: "Data Pengangkut tidak valid.",
+  transactions: "Data Transaksi tidak valid.",
+  goods: "Data Barang tidak valid.",
+  declarations: "Data Pernyataan tidak valid.",
+};
 
 export async function getDraftsHandler(
   req: Request,
@@ -60,7 +79,22 @@ export async function createDraftHandler(
   try {
     const userId = res.locals.user.id;
     const { documentType, entityType } = req.body;
-    const draft = await createDraft(userId, documentType, entityType);
+    const validation = createDraftSchema.safeParse({
+      documentType,
+      entityType,
+    });
+
+    if (!validation.success) {
+      throw new AppError("Data draft tidak valid.", 400, {
+        errors: validation.error.flatten(),
+      });
+    }
+
+    const draft = await createDraft(
+      userId,
+      validation.data.documentType,
+      validation.data.entityType,
+    );
 
     return res.status(201).json({
       message: "Draft berhasil dibuat.",
@@ -86,9 +120,38 @@ export async function saveDraftSectionHandler(
       });
     }
 
+    const sectionValidation = draftSectionSchema.safeParse(section);
+    if (!sectionValidation.success) {
+      throw new AppError("Section draft tidak ditemukan.", 400);
+    }
+
+    const bodyValidation = updateDraftSectionSchema.safeParse({
+      data: req.body?.data,
+    });
+    if (!bodyValidation.success) {
+      throw new AppError("Data section tidak valid.", 400, {
+        errors: bodyValidation.error.flatten(),
+      });
+    }
+
+    const selectedSection = sectionValidation.data;
+    const validation = draftSectionDataSchemas[selectedSection].safeParse(
+      bodyValidation.data.data,
+    );
+    if (!validation.success) {
+      throw new AppError(sectionMessages[selectedSection], 400, {
+        errors: validation.error.issues,
+      });
+    }
+
     const userId = res.locals.user.id;
 
-    const draft = await saveDraftSection(id, userId, section, req.body?.data);
+    const draft = await saveDraftSection(
+      id,
+      userId,
+      selectedSection,
+      validation.data,
+    );
 
     return res.json({
       message: "Section draft berhasil disimpan.",
@@ -112,9 +175,33 @@ export async function saveItemHandler(
       throw new AppError("Parameter tidak valid.", 400);
     }
 
+    const sectionValidation = draftItemSectionSchema.safeParse(section);
+    if (!sectionValidation.success) {
+      throw new AppError("Section item tidak valid.", 400);
+    }
+
+    const bodyValidation = updateDraftSectionSchema.safeParse({
+      data: req.body?.data,
+    });
+    if (!bodyValidation.success) {
+      throw new AppError("Data item tidak valid.", 400, {
+        errors: bodyValidation.error.flatten(),
+      });
+    }
+
+    const selectedSection = sectionValidation.data;
+    const validation = itemSchemas[selectedSection].safeParse(
+      bodyValidation.data.data,
+    );
+    if (!validation.success) {
+      throw new AppError("Data item tidak valid.", 400, {
+        errors: validation.error.issues,
+      });
+    }
+
     const userId = res.locals.user.id;
 
-    const draft = await saveItem(id, userId, section, req.body?.data);
+    const draft = await saveItem(id, userId, selectedSection, validation.data);
 
     return res.json({
       message: "Item draft berhasil disimpan.",
@@ -148,41 +235,34 @@ export async function deleteDraftHandler(
   }
 }
 
-export async function finalizeDraftHandler(
+export async function exportDraftExcelHandler(
   req: Request,
   res: Response,
   next: NextFunction,
 ) {
   try {
     const id = req.params.id;
-
     if (typeof id !== "string") {
-      return res.status(400).json({
-        message: "ID draft tidak valid.",
-      });
+      throw new AppError("Parameter ID tidak valid.", 400);
     }
 
     const userId = res.locals.user.id;
 
-    const result = await finalizeDraft(id, userId);
+    const buffer = await exportDraftExcel(id, userId);
 
-    if (!result.success) {
-      if (result.notFound) {
-        return res.status(404).json({
-          message: "Draft tidak ditemukan atau sudah bukan berstatus DRAFT.",
-        });
-      }
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
 
-      return res.status(400).json({
-        message: "Draft belum dapat difinalisasi.",
-        errors: result.errors,
-      });
-    }
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="draft-${id}.xlsx"`,
+    );
 
-    return res.json({
-      message: "Draft berhasil difinalisasi.",
-      data: result.data,
-    });
+    res.setHeader("Content-Length", buffer.length);
+
+    return res.send(buffer);
   } catch (error) {
     next(error);
   }

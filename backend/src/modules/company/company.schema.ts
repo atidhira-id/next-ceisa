@@ -12,3 +12,7 @@ export const createCompanySchema = z.object({
 });
 
 export type CreateCompanyInput = z.infer<typeof createCompanySchema>;
+
+export const updateCompanySchema = createCompanySchema.partial();
+
+export type UpdateCompanyInput = z.infer<typeof updateCompanySchema>;

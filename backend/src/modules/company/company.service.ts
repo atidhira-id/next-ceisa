@@ -1,5 +1,5 @@
 import { prisma } from "../../config/prisma";
-import type { CreateCompanyInput } from "./company.schema";
+import type { CreateCompanyInput, UpdateCompanyInput } from "./company.schema";
 
 export async function getCompanies(search?: string) {
   return prisma.company.findMany({
@@ -25,6 +25,13 @@ export async function getCompanyById(id: string) {
 
 export async function createCompany(data: CreateCompanyInput) {
   return prisma.company.create({
+    data,
+  });
+}
+
+export async function updateCompany(id: string, data: UpdateCompanyInput) {
+  return prisma.company.update({
+    where: { id },
     data,
   });
 }

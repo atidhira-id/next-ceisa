@@ -6,6 +6,7 @@ if (!API_URL) {
 
 type ApiOptions = RequestInit & {
   body?: BodyInit | null;
+  responseType?: "json" | "blob";
 };
 
 export class ApiError extends Error {
@@ -25,9 +26,10 @@ export async function api<T>(
   options: ApiOptions = {},
 ): Promise<T> {
   const isFormData = options.body instanceof FormData;
+  const { responseType = "json", ...requestOptions } = options;
 
   const response = await fetch(`${API_URL}${endpoint}`, {
-    ...options,
+    ...requestOptions,
     credentials: "include",
     headers: {
       ...(options.body && !isFormData
@@ -39,6 +41,10 @@ export async function api<T>(
 
   if (response.status === 204) {
     return undefined as T;
+  }
+
+  if (response.ok && responseType === "blob") {
+    return (await response.blob()) as T;
   }
 
   const data = await response.json().catch(() => null);

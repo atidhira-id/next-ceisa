@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getHsCodes } from "@/app/services/hsCode.service";
-import type { HsCode, OptionType } from "@/app/types/option";
+import { getHsCodes, HsCodeType } from "@/app/services/hsCode.service";
+import type { OptionType } from "@/app/types/option";
 
-let hsCodesCache: HsCode[] | null = null;
+let hsCodesCache: HsCodeType[] | null = null;
 
 export function useHsCodes() {
-  const [data, setData] = useState<HsCode[]>(() => hsCodesCache ?? []);
+  const [hsCodes, setHsCodes] = useState<HsCodeType[]>(
+    () => hsCodesCache ?? [],
+  );
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(() => hsCodesCache === null);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,7 +20,7 @@ export function useHsCodes() {
 
       if (!signal?.aborted) {
         hsCodesCache = response.data;
-        setData(response.data);
+        setHsCodes(response.data);
         setError(null);
       }
     } catch (error) {
@@ -49,7 +52,16 @@ export function useHsCodes() {
     return () => controller.abort();
   }, [fetchData]);
 
-  const hsCodeOptions: OptionType[] = data.map((item) => ({
+  const filteredHsCodes = hsCodes.filter((item) => {
+    const keyword = search.toLowerCase().trim();
+
+    return (
+      item.code.toLowerCase().includes(keyword) ||
+      item.label.toLowerCase().includes(keyword)
+    );
+  });
+
+  const hsCodeOptions: OptionType[] = hsCodes.map((item) => ({
     value: item.code,
     label: item.label,
   }));
@@ -60,8 +72,11 @@ export function useHsCodes() {
   }, [fetchData]);
 
   return {
-    hsCodes: data,
+    hsCodes,
+    filteredHsCodes,
     hsCodeOptions,
+    search,
+    setSearch,
     loading,
     error,
     refetch,

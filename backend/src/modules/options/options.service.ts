@@ -17,19 +17,18 @@ export async function getOptionsByCategory(
   categoryCode: string,
   activeOnly = true,
 ) {
-  return prisma.masterOption.findMany({
+  return prisma.option.findMany({
     where: {
       category: {
         code: categoryCode,
       },
       ...(activeOnly ? { isActive: true } : {}),
     },
-    orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
+    orderBy: [{ label: "asc" }],
     select: {
       id: true,
       value: true,
       label: true,
-      sortOrder: true,
       isActive: true,
     },
   });
@@ -45,31 +44,30 @@ export async function createOption(
 
   if (!category) return null;
 
-  return prisma.masterOption.create({
+  return prisma.option.create({
     data: {
       categoryId: category.id,
       value: data.value,
       label: data.label,
-      sortOrder: data.sortOrder ?? 0,
     },
   });
 }
 
 export async function updateOption(id: string, data: UpdateOptionInput) {
-  const result = await prisma.masterOption.updateMany({
+  const result = await prisma.option.updateMany({
     where: { id },
     data,
   });
 
   if (result.count === 0) return null;
 
-  return prisma.masterOption.findUnique({
+  return prisma.option.findUnique({
     where: { id },
   });
 }
 
 export async function deactivateOption(id: string) {
-  const result = await prisma.masterOption.updateMany({
+  const result = await prisma.option.updateMany({
     where: { id },
     data: { isActive: false },
   });

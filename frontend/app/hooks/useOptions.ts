@@ -1,12 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "@/app/lib/api";
-import type {
-  OptionType,
-  MasterOptionType,
-  ApiResponse,
-} from "@/app/types/option";
+import type { OptionType } from "@/app/types/option";
+import { getOptions } from "../services/options.service";
 
 const optionsCache = new Map<string, OptionType[]>();
 
@@ -28,12 +24,13 @@ export function useOptions(categoryCode: string) {
 
     async function fetchOptions() {
       try {
-        const response = await api<ApiResponse<MasterOptionType[]>>(
-          `/api/options/categories/${encodeURIComponent(categoryCode)}/items`,
-          { signal: controller.signal },
+        const response = await getOptions(
+          encodeURIComponent(categoryCode),
+          true,
+          controller.signal,
         );
 
-        const mappedOptions = response.data.map((item) => ({
+        const mappedOptions = response.map((item) => ({
           value: item.value,
           label: item.label,
         }));

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const goodsDocumentSchema = z.object({
   documentNumber: z.string().min(1),
-  documentSequence: z.number().int().positive().optional(),
+  documentSequence: z.number().int().nonnegative().optional(),
 });
 
 export const goodsItemSchema = z.object({

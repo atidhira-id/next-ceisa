@@ -93,3 +93,10 @@ export async function deleteDraft(id: string) {
     method: "DELETE",
   });
 }
+
+export async function exportDraft(id: string): Promise<Blob> {
+  return api<Blob>(`/api/drafts/${encodeURIComponent(id)}/export`, {
+    cache: "no-store",
+    responseType: "blob",
+  });
+}

@@ -1,13 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { getGoodsTypes } from "@/app/services/goodsType.service";
-import type { GoodsType, OptionType } from "@/app/types/option";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getGoodsTypes, GoodsTypeType } from "@/app/services/goodsType.service";
+import type { OptionType } from "@/app/types/option";
 
-let goodsTypesCache: GoodsType[] | null = null;
+let goodsTypesCache: GoodsTypeType[] | null = null;
 
 export function useGoodsTypes() {
-  const [data, setData] = useState<GoodsType[]>(() => goodsTypesCache ?? []);
+  const [goodsTypes, setGoodsTypes] = useState<GoodsTypeType[]>(
+    () => goodsTypesCache ?? [],
+  );
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(() => goodsTypesCache === null);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,7 +20,7 @@ export function useGoodsTypes() {
 
       if (!signal?.aborted) {
         goodsTypesCache = response.data;
-        setData(response.data);
+        setGoodsTypes(response.data);
         setError(null);
       }
     } catch (error) {
@@ -49,7 +52,21 @@ export function useGoodsTypes() {
     return () => controller.abort();
   }, [fetchData]);
 
-  const goodsTypeOptions: OptionType[] = data.map((item) => ({
+  const filteredGoodsTypes = useMemo(() => {
+    const keyword = search.toLowerCase().trim();
+
+    if (!keyword) return goodsTypes;
+
+    return goodsTypes.filter(
+      (item) =>
+        item.code.toLowerCase().includes(keyword) ||
+        item.label.toLowerCase().includes(keyword) ||
+        item.hsCode.code.toLowerCase().includes(keyword) ||
+        item.hsCode.label.toLowerCase().includes(keyword),
+    );
+  }, [goodsTypes, search]);
+
+  const goodsTypeOptions: OptionType[] = goodsTypes.map((item) => ({
     value: item.code,
     label: item.label,
   }));
@@ -60,8 +77,11 @@ export function useGoodsTypes() {
   }, [fetchData]);
 
   return {
-    goodsTypes: data,
+    goodsTypes,
+    filteredGoodsTypes,
     goodsTypeOptions,
+    search,
+    setSearch,
     loading,
     error,
     refetch,

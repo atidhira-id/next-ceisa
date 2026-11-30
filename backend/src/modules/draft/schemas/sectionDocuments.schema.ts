@@ -36,6 +36,7 @@ export const documentsFinalSchema = documentsSchema.superRefine(
     if (!documents.some((document) => document.documentCode === "380")) {
       ctx.addIssue({
         code: "custom",
+        path: ["documentCode"],
         message: "Dokumen Invoice (kode 380) wajib ditambahkan.",
       });
     }
@@ -48,6 +49,7 @@ export const documentsFinalSchema = documentsSchema.superRefine(
     ) {
       ctx.addIssue({
         code: "custom",
+        path: ["documentCode"],
         message: "Dokumen BL (705) atau AWB (740) wajib ditambahkan.",
       });
     }

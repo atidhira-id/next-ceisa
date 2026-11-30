@@ -10,6 +10,7 @@ export function useSuppliers() {
   const [suppliers, setSuppliers] = useState<SupplierType[]>(
     () => supplierCache ?? [],
   );
+  const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(() => supplierCache === null);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,8 +52,17 @@ export function useSuppliers() {
     return () => controller.abort();
   }, [fetchData]);
 
+  const filteredSuppliers = suppliers.filter((item) =>
+    item.name.toLowerCase().includes(search.toLowerCase().trim()),
+  );
+
   const supplierOptions: OptionType[] = suppliers.map((item) => ({
     value: item.name,
+    label: item.name,
+  }));
+
+  const supplierIdOptions: OptionType[] = suppliers.map((item) => ({
+    value: item.id,
     label: item.name,
   }));
 
@@ -61,5 +71,15 @@ export function useSuppliers() {
     await fetchData();
   }, [fetchData]);
 
-  return { suppliers, supplierOptions, isLoading, error, refetch };
+  return {
+    suppliers,
+    filteredSuppliers,
+    supplierOptions,
+    supplierIdOptions,
+    search,
+    setSearch,
+    isLoading,
+    error,
+    refetch,
+  };
 }

@@ -10,6 +10,7 @@ COPY prisma ./prisma
 COPY prisma.config.ts ./
 COPY tsconfig.json ./
 COPY src ./src
+COPY templates ./templates
 
 EXPOSE 4000
 

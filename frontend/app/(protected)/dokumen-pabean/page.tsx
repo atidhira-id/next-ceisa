@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import DocumentHeader from "@/app/(protected)/dokumen-pabean/components/documentHeader";
-import ModalNewDraft from "@/app/(protected)/dokumen-pabean/components/modalNewDraft";
-import DocumentTable from "@/app/(protected)/dokumen-pabean/components/documentTable";
+import DocumentHeader from "@/app/components/dokumen-pabean/documentHeader";
+import ModalNewDraft from "@/app/components/dokumen-pabean/modalNewDraft";
+import DocumentTable from "@/app/components/dokumen-pabean/documentTable";
 
 export default function DokumenPabeanPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);

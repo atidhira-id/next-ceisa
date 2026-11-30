@@ -20,3 +20,7 @@ export const itemSchemas = {
   containers: containerItemSchema,
   goods: goodsItemSchema,
 } as const;
+
+export type DraftItemData = z.infer<
+  (typeof itemSchemas)[DraftItemSection]
+>;

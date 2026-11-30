@@ -1,13 +1,13 @@
-import { DocumentLoader } from "./components/documentLoader";
+import { DraftLoader } from "@/app/components/dokumen-pabean/[id]/draftLoader";
 
-type DocumentPageProps = {
+type Props = {
   params: Promise<{
     id: string;
   }>;
 };
 
-export default async function DocumentPage({ params }: DocumentPageProps) {
+export default async function DocumentPage({ params }: Props) {
   const { id } = await params;
 
-  return <DocumentLoader id={id} />;
+  return <DraftLoader id={id} />;
 }

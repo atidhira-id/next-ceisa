@@ -178,15 +178,6 @@ export type DeclarationsType = {
   position?: string;
 };
 
-export type HsType = {
-  kode: string;
-  bm: number;
-  pph: number;
-  ppn: number;
-  lartasBorder?: string;
-  lartasPostBorder?: string;
-};
-
 export type LevyType = {
   bm: number;
   ppn: number;

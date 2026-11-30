@@ -45,7 +45,7 @@ export async function seedOptions(prisma: PrismaClient) {
 
   console.log("Seed Option Category selesai.");
 
-  console.log("Memulai seed MasterOption...");
+  console.log("Memulai seed Option...");
   for (const [categoryCode, options] of Object.entries(allOptions)) {
     const category = await prisma.optionCategory.findUnique({
       where: {
@@ -58,7 +58,7 @@ export async function seedOptions(prisma: PrismaClient) {
     }
 
     for (const [index, option] of options.entries()) {
-      await prisma.masterOption.upsert({
+      await prisma.option.upsert({
         where: {
           categoryId_value: {
             categoryId: category.id,
@@ -67,13 +67,11 @@ export async function seedOptions(prisma: PrismaClient) {
         },
         update: {
           label: option.label,
-          sortOrder: index,
         },
         create: {
           categoryId: category.id,
           value: option.value,
           label: option.label,
-          sortOrder: index,
         },
       });
     }

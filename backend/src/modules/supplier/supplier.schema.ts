@@ -7,3 +7,7 @@ export const createSupplierSchema = z.object({
 });
 
 export type CreateSupplierInput = z.infer<typeof createSupplierSchema>;
+
+export const updateSupplierSchema = createSupplierSchema.partial();
+
+export type UpdateSupplierInput = z.infer<typeof updateSupplierSchema>;

@@ -4,6 +4,7 @@ import {
   listSuppliers,
   showSupplier,
   storeSupplier,
+  editSupplier,
   removeSupplier,
 } from "./supplier.controller";
 
@@ -15,6 +16,7 @@ router.get("/", listSuppliers);
 router.get("/:id", showSupplier);
 
 router.post("/", storeSupplier);
+router.patch("/:id", editSupplier);
 router.delete("/:id", removeSupplier);
 
 export default router;

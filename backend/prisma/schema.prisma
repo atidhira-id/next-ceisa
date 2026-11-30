@@ -82,26 +82,25 @@ model OptionCategory {
   code        String         @unique
   name        String
   description String?
-  options     MasterOption[]
+  options     Option[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
   @@index([name])
 }
 
-model MasterOption {
+model Option {
   id         String         @id @default(cuid())
   categoryId String
   value      String
   label      String
-  sortOrder  Int            @default(0)
   isActive   Boolean        @default(true)
   category   OptionCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
 
   @@unique([categoryId, value])
-  @@index([categoryId, sortOrder])
+  @@index([categoryId])
   @@index([isActive])
 }
 
