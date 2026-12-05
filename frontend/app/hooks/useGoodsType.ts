@@ -1,46 +1,64 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getGoodsTypes, GoodsTypeType } from "@/app/services/goodsType.service";
 import type { OptionType } from "@/app/types/option";
 
-let goodsTypesCache: GoodsTypeType[] | null = null;
+const DEFAULT_LIMIT = 10;
 
 export function useGoodsTypes() {
-  const [goodsTypes, setGoodsTypes] = useState<GoodsTypeType[]>(
-    () => goodsTypesCache ?? [],
-  );
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(() => goodsTypesCache === null);
+  const [goodsTypes, setGoodsTypes] = useState<GoodsTypeType[]>([]);
+
+  const [search, setSearchState] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(DEFAULT_LIMIT);
+
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchData = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const response = await getGoodsTypes(signal);
+  const fetchData = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        setLoading(true);
 
-      if (!signal?.aborted) {
-        goodsTypesCache = response.data;
-        setGoodsTypes(response.data);
-        setError(null);
-      }
-    } catch (error) {
-      if (signal?.aborted) return;
+        const response = await getGoodsTypes(
+          {
+            page,
+            limit,
+            search,
+          },
+          signal,
+        );
 
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Gagal mengambil data tipe barang.",
-      );
-    } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
+        if (!signal?.aborted) {
+          const result = response.data;
+
+          setGoodsTypes(result.data);
+          setTotal(result.meta.total);
+          setTotalPages(result.meta.totalPages);
+          setError(null);
+        }
+      } catch (error) {
+        if (signal?.aborted) return;
+
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Gagal mengambil data tipe barang.",
+        );
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
       }
-    }
-  }, []);
+    },
+    [page, limit, search],
+  );
 
   useEffect(() => {
-    if (goodsTypesCache !== null) return;
-
     const controller = new AbortController();
 
     async function loadData() {
@@ -52,19 +70,15 @@ export function useGoodsTypes() {
     return () => controller.abort();
   }, [fetchData]);
 
-  const filteredGoodsTypes = useMemo(() => {
-    const keyword = search.toLowerCase().trim();
+  const handleSearch = useCallback((value: string) => {
+    setSearchState(value);
+    setPage(1);
+  }, []);
 
-    if (!keyword) return goodsTypes;
-
-    return goodsTypes.filter(
-      (item) =>
-        item.code.toLowerCase().includes(keyword) ||
-        item.label.toLowerCase().includes(keyword) ||
-        item.hsCode.code.toLowerCase().includes(keyword) ||
-        item.hsCode.label.toLowerCase().includes(keyword),
-    );
-  }, [goodsTypes, search]);
+  const handleLimitChange = useCallback((value: number) => {
+    setLimit(value);
+    setPage(1);
+  }, []);
 
   const goodsTypeOptions: OptionType[] = goodsTypes.map((item) => ({
     value: item.code,
@@ -72,16 +86,25 @@ export function useGoodsTypes() {
   }));
 
   const refetch = useCallback(async () => {
-    setLoading(true);
     await fetchData();
   }, [fetchData]);
 
   return {
     goodsTypes,
-    filteredGoodsTypes,
     goodsTypeOptions,
+
     search,
-    setSearch,
+    setSearch: handleSearch,
+
+    page,
+    setPage,
+
+    limit,
+    setLimit: handleLimitChange,
+
+    total,
+    totalPages,
+
     loading,
     error,
     refetch,

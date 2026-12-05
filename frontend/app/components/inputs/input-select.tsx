@@ -1,4 +1,5 @@
 "use client";
+
 import { useId, useMemo, useState } from "react";
 import { Rule, useFieldError } from "@/app/lib/validation";
 import Error from "./error";
@@ -14,6 +15,10 @@ type InputSelectProps = {
   error?: string;
   disabled?: boolean;
   allowCustom?: boolean;
+  searchable?: boolean;
+  onSearch?: (value: string) => void;
+  loading?: boolean;
+  minSearchLength?: number;
 };
 
 export default function InputSelect({
@@ -26,6 +31,10 @@ export default function InputSelect({
   error,
   disabled = false,
   allowCustom = false,
+  searchable = false,
+  onSearch,
+  loading = false,
+  minSearchLength = 3,
 }: InputSelectProps) {
   const inputId = useId();
   const { error: err, onBlur: markTouched } = useFieldError(
@@ -34,61 +43,57 @@ export default function InputSelect({
     error,
   );
 
-  // Find the selected option based on the current value
   const selectedOption = useMemo(
     () => options.find((option) => option.value === value),
     [options, value],
   );
 
-  // State to manage the input query and whether the dropdown is open
   const [queryDraft, setQueryDraft] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
   const query =
     queryDraft ?? selectedOption?.label ?? (allowCustom ? value : "");
 
-  // Filter the options based on the input query
   const filteredOptions = useMemo(() => {
+    // Pada mode searchable, filtering dilakukan oleh backend.
+    if (searchable) return options;
+
     const normalizedQuery = query.trim().toLowerCase();
 
-    if (!normalizedQuery) {
-      return options;
-    }
+    if (!normalizedQuery) return options;
 
     return options.filter(({ label, value: optionValue }) => {
       const optionText = `${label} ${optionValue}`.toLowerCase();
       return optionText.includes(normalizedQuery);
     });
-  }, [options, query]);
+  }, [options, query, searchable]);
+
   const exactOption = options.find(
     (option) => option.value === query.trim() || option.label === query.trim(),
   );
 
-  // Handle the selection of an option
-  function handleSelect(selectedValue: string, selectedLabel: string) {
+  function handleSelect(selectedValue: string) {
     onChange(selectedValue);
     setQueryDraft(null);
     setIsOpen(false);
   }
 
-  // Clear the user selection on input field
   function clearSelection() {
     onChange("");
     setQueryDraft(null);
     setIsOpen(false);
+    onSearch?.("");
   }
 
   function selectCustomValue() {
     const customValue = query.trim();
 
-    if (!allowCustom || !customValue) {
-      return false;
-    }
+    if (!allowCustom || !customValue) return false;
 
     if (exactOption) {
-      handleSelect(exactOption.value, exactOption.label);
+      handleSelect(exactOption.value);
     } else {
-      handleSelect(customValue, customValue);
+      handleSelect(customValue);
     }
 
     return true;
@@ -96,7 +101,9 @@ export default function InputSelect({
 
   return (
     <div
-      className={`w-full ${labelPosition === "left" ? "flex items-center gap-4 mb-4" : ""}`}
+      className={`w-full ${
+        labelPosition === "left" ? "flex items-center gap-4 mb-4" : ""
+      }`}
     >
       {label && (
         <label
@@ -108,9 +115,8 @@ export default function InputSelect({
           {label}
         </label>
       )}
-      <div
-        className={`relative ${labelPosition === "left" ? "w-full" : "w-full"}`}
-      >
+
+      <div className="relative w-full">
         <input
           id={inputId}
           aria-invalid={!!err}
@@ -120,16 +126,6 @@ export default function InputSelect({
           autoComplete="off"
           onFocus={() => setIsOpen(true)}
           onBlur={() => {
-            const customValue = query.trim();
-
-            if (allowCustom && customValue && filteredOptions.length === 0) {
-              onChange(customValue);
-              setQueryDraft(null);
-              setIsOpen(false);
-              markTouched();
-              return;
-            }
-
             window.setTimeout(() => {
               setQueryDraft(null);
               setIsOpen(false);
@@ -146,23 +142,37 @@ export default function InputSelect({
             }
           }}
           onChange={(event) => {
-            setQueryDraft(event.target.value);
+            const nextValue = event.target.value;
+
+            setQueryDraft(nextValue);
             setIsOpen(true);
+
+            if (searchable) {
+              onSearch?.(nextValue);
+            }
           }}
           disabled={disabled}
-          className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 pr-9 text-sm text-gray-900 outline-none transition focus:border-gray-500 focus:ring-1 focus:ring-gray-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed ${err ? "border-red-500" : "border-gray-300"}`}
+          className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 pr-9 text-sm text-gray-900 outline-none transition focus:border-gray-500 focus:ring-1 focus:ring-gray-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed ${
+            err ? "border-red-500" : "border-gray-300"
+          }`}
         />
+
+        {loading && (
+          <span className="absolute inset-y-0 right-9 flex items-center text-xs text-gray-500">
+            Mencari...
+          </span>
+        )}
 
         {err && (
           <div className="absolute -bottom-5 left-0">
-            <Error id={inputId} err={label ? `${label} ${err}` : `${err}`} />
+            <Error id={inputId} err={label ? `${label} ${err}` : err} />
           </div>
         )}
 
         {query && !disabled && (
           <button
             type="button"
-            aria-label={`Clear ${label}`}
+            aria-label={`Clear ${label ?? "input"}`}
             onMouseDown={(event) => event.preventDefault()}
             onClick={clearSelection}
             className="absolute inset-y-0 right-3 flex items-center justify-center text-lg text-gray-500 transition hover:text-gray-700"
@@ -171,38 +181,59 @@ export default function InputSelect({
           </button>
         )}
 
-        {isOpen &&
-          (filteredOptions.length > 0 || (allowCustom && query.trim())) && (
-            <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-md border border-gray-200 bg-white shadow-lg">
-              {allowCustom && query.trim() && !exactOption && (
-                <li className="border-b border-gray-100">
-                  <button
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={selectCustomValue}
-                    className="w-full px-3 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-50"
-                  >
-                    Gunakan nama: {query.trim()}
-                  </button>
+        {isOpen && (
+          <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-md border border-gray-200 bg-white shadow-lg">
+            {searchable && query.trim().length < minSearchLength && (
+              <li className="px-3 py-2 text-sm text-gray-500">
+                Ketik minimal {minSearchLength} karakter untuk mencari
+              </li>
+            )}
+
+            {searchable &&
+              query.trim().length >= minSearchLength &&
+              !loading &&
+              filteredOptions.length === 0 && (
+                <li className="px-3 py-2 text-sm text-gray-500">
+                  Data tidak ditemukan
                 </li>
               )}
-              {filteredOptions.map((option) => (
-                <li
-                  key={option.value}
-                  className="border-b border-gray-100 last:border-b-0"
+
+            {loading && (
+              <li className="px-3 py-2 text-sm text-gray-500">
+                Memuat data...
+              </li>
+            )}
+
+            {allowCustom && query.trim() && !exactOption && (
+              <li className="border-b border-gray-100">
+                <button
+                  type="button"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={selectCustomValue}
+                  className="w-full px-3 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-50"
                 >
-                  <button
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => handleSelect(option.value, option.label)}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-50"
-                  >
-                    {option.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+                  Gunakan nama: {query.trim()}
+                </button>
+              </li>
+            )}
+
+            {filteredOptions.map((option) => (
+              <li
+                key={option.value}
+                className="border-b border-gray-100 last:border-b-0"
+              >
+                <button
+                  type="button"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => handleSelect(option.value)}
+                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-50"
+                >
+                  {option.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

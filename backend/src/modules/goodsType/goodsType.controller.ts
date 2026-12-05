@@ -18,8 +18,21 @@ export async function getGoodsTypesController(
   next: NextFunction,
 ) {
   try {
-    const data = await getGoodsTypes();
-    return res.json({ data });
+    const page = Math.max(1, Number(req.query.page) || 1);
+
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+
+    const search = typeof req.query.search === "string" ? req.query.search : "";
+
+    const result = await getGoodsTypes({
+      page,
+      limit,
+      search,
+    });
+
+    return res.json({
+      data: result,
+    });
   } catch (error) {
     next(error);
   }

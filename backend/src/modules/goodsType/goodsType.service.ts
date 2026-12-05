@@ -6,13 +6,81 @@ type GoodsTypeInput = {
   hsCodeCode: string;
 };
 
-export async function getGoodsTypes() {
-  return prisma.goodsType.findMany({
-    include: {
-      hsCode: true,
+type GetGoodsTypesParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+};
+
+export async function getGoodsTypes({
+  page = 1,
+  limit = 10,
+  search = "",
+}: GetGoodsTypesParams = {}) {
+  const skip = (page - 1) * limit;
+  const keyword = search.trim();
+
+  const where = keyword
+    ? {
+        OR: [
+          {
+            code: {
+              contains: keyword,
+              mode: "insensitive" as const,
+            },
+          },
+          {
+            label: {
+              contains: keyword,
+              mode: "insensitive" as const,
+            },
+          },
+          {
+            hsCode: {
+              is: {
+                code: {
+                  contains: keyword,
+                  mode: "insensitive" as const,
+                },
+              },
+            },
+          },
+          {
+            hsCode: {
+              is: {
+                label: {
+                  contains: keyword,
+                  mode: "insensitive" as const,
+                },
+              },
+            },
+          },
+        ],
+      }
+    : undefined;
+
+  const [data, total] = await prisma.$transaction([
+    prisma.goodsType.findMany({
+      where,
+      include: {
+        hsCode: true,
+      },
+      orderBy: { code: "asc" },
+      skip,
+      take: limit,
+    }),
+    prisma.goodsType.count({ where }),
+  ]);
+
+  return {
+    data,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
     },
-    orderBy: { code: "asc" },
-  });
+  };
 }
 
 export async function getGoodsTypeByCode(code: string) {

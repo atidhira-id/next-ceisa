@@ -2,7 +2,6 @@
 
 import type { GoodsItemType } from "@/app/types/draft";
 import { useOptions } from "@/app/hooks/useOptions";
-import { useGoodsTypes } from "@/app/hooks/useGoodsType";
 import { useHsCodes } from "@/app/hooks/useHsCode";
 import { required } from "@/app/lib/validation";
 import {
@@ -20,6 +19,7 @@ import InputTextArea from "@/app/components/inputs/input-textarea";
 import InputNumber from "@/app/components/inputs/input-number";
 import InputRadio from "@/app/components/inputs/input-radio";
 import { useDraft } from "@/app/providers/draftProvider";
+import { useGoodsTypeSearch } from "@/app/hooks/useGoodsTypeSearch";
 
 type Props = {
   item: GoodsItemType;
@@ -46,7 +46,13 @@ export default function FormItemDetail({
   const differenceStatements = useOptions("DIFFERENCE_STATEMENT");
 
   const { hsCodes, hsCodeOptions } = useHsCodes();
-  const { goodsTypes, goodsTypeOptions } = useGoodsTypes();
+  const {
+    goodsTypes,
+    goodsTypeOptions,
+    search: goodsTypeSearch,
+    setSearch: setGoodsTypeSearch,
+    loading: goodsTypeLoading,
+  } = useGoodsTypeSearch();
 
   function handleTypeChange(value: string) {
     const selectedGoodsType = goodsTypes.find(
@@ -189,6 +195,10 @@ export default function FormItemDetail({
               value={item.type ?? ""}
               options={goodsTypeOptions}
               onChange={handleTypeChange}
+              searchable
+              onSearch={setGoodsTypeSearch}
+              loading={goodsTypeLoading}
+              minSearchLength={3}
               rules={[required()]}
               disabled={item.type === "TANPA TIPE"}
             />
