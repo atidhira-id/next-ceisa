@@ -1,14 +1,14 @@
 import { PrismaClient } from "../../src/generated/prisma/client";
-import { options } from "../../data/options";
+import { options } from "../../data/options/options";
 
-import { optionsDraft } from "../../data/optionsDraft";
-import { optionsHeader } from "../../data/optionsHeader";
-import { optionsEntities } from "../../data/optionsEntities";
-import { optionsDocument } from "../../data/optionsDocument";
-import { optionsTransport } from "../../data/optionsTransport";
-import { optionsPackageContainer } from "../../data/optionsPackage";
-import { optionsTransaction } from "../../data/optionsTransaction";
-import { optionsGoods } from "../../data/optionsGoods";
+import { optionsDraft } from "../../data/options/optionsDraft";
+import { optionsHeader } from "../../data/options/optionsHeader";
+import { optionsEntities } from "../../data/options/optionsEntities";
+import { optionsDocument } from "../../data/options/optionsDocument";
+import { optionsTransport } from "../../data/options/optionsTransport";
+import { optionsPackageContainer } from "../../data/options/optionsPackage";
+import { optionsTransaction } from "../../data/options/optionsTransaction";
+import { optionsGoods } from "../../data/options/optionsGoods";
 
 export const allOptions = {
   ...optionsDraft,

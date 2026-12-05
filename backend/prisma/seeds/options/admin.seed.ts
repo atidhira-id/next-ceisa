@@ -1,4 +1,4 @@
-import { PrismaClient } from "../../src/generated/prisma/client";
+import { PrismaClient } from "../../../src/generated/prisma/client";
 import { hash } from "bcryptjs";
 
 export async function seedAdmin(prisma: PrismaClient) {
